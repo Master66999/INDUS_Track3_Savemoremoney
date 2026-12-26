@@ -1,4 +1,4 @@
-"""SQLite WAL persistence layer + FTS5 RAG search + CSV parser for ArthaPrism v2."""
+"""SQLite WAL / Supabase Postgres persistence layer + FTS search + CSV parser for ArthaPrism v2."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import random
 import re
 import sqlite3
@@ -15,7 +16,17 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 DB_PATH = Path(__file__).resolve().parent / "arthaprism.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+USE_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+if USE_POSTGRES:
+    import psycopg2
+    import psycopg2.extras
 
 CATEGORIES = [
     "Housing",
@@ -65,8 +76,43 @@ def audio_cache_key(text: str, language_code: str, speaker: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+class _PgConnWrapper:
+    """Thin wrapper around psycopg2 connection to match sqlite3.Connection.execute()."""
+
+    def __init__(self, raw_conn: Any) -> None:
+        self._conn = raw_conn
+
+    def execute(self, sql: str, params: Any = ()) -> Any:
+        pg_sql = sql.replace("?", "%s")
+        cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute(pg_sql, params if params is not None else ())
+        return cur
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def rollback(self) -> None:
+        self._conn.rollback()
+
+    def close(self) -> None:
+        self._conn.close()
+
+
 @contextmanager
-def get_conn() -> Iterator[sqlite3.Connection]:
+def get_conn() -> Iterator[Any]:
+    if USE_POSTGRES:
+        raw = psycopg2.connect(DATABASE_URL)
+        conn = _PgConnWrapper(raw)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        return
+
     conn = sqlite3.connect(str(DB_PATH), timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -82,6 +128,31 @@ def get_conn() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
+    if USE_POSTGRES:
+        with get_conn() as conn:
+            defaults = {
+                "theme": "porcelain",
+                "currency": "INR",
+                "monthly_savings_goal": "30000",
+                "liquid_savings_inr": "245000",
+            }
+            for k, v in defaults.items():
+                conn.execute(
+                    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
+                    (k, v),
+                )
+            now = utc_now_iso()
+            for cat, lim in DEFAULT_BUDGETS.items():
+                conn.execute(
+                    "INSERT INTO budgets (category, limit_inr, updated_at) VALUES (?, ?, ?) ON CONFLICT (category) DO NOTHING",
+                    (cat, lim, now),
+                )
+            exp_count = conn.execute("SELECT COUNT(*) AS cnt FROM expenses").fetchone()["cnt"]
+            if exp_count == 0:
+                _seed_data(conn)
+                _rebuild_fts(conn)
+        return
+
     with get_conn() as conn:
         conn.executescript(
             """
@@ -207,7 +278,7 @@ def init_db() -> None:
             )
 
         # Seed sample dataset only on first run
-        exp_count = conn.execute("SELECT COUNT(*) FROM expenses").fetchone()[0]
+        exp_count = conn.execute("SELECT COUNT(*) AS cnt FROM expenses").fetchone()["cnt"]
         if exp_count == 0:
             _seed_data(conn)
             _rebuild_fts(conn)
@@ -584,7 +655,8 @@ def list_expenses(
         params.append(f"{month}-%")
     if search:
         like = f"%{search.strip()}%"
-        clauses.append("(label LIKE ? OR merchant LIKE ? OR note LIKE ? OR category LIKE ?)")
+        op = "ILIKE" if USE_POSTGRES else "LIKE"
+        clauses.append(f"(label {op} ? OR merchant {op} ? OR note {op} ? OR category {op} ?)")
         params.extend([like, like, like, like])
 
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -1058,22 +1130,24 @@ def search_money(query: str, limit: int = 16) -> List[Dict[str, Any]]:
     q = (query or "").strip()
     if not q:
         return []
-    match_expr = _fts_sanitize_query(q)
     results: List[Dict[str, Any]] = []
+    lim = min(max(limit, 1), 40)
     with get_conn() as conn:
-        if match_expr:
+        if USE_POSTGRES:
             try:
                 rows = conn.execute(
                     """
                     SELECT entity_type, entity_id, title, subtitle,
-                           snippet(money_fts, 4, '<mark>', '</mark>', '…', 18) AS snippet,
-                           content, meta, bm25(money_fts) AS rank
+                           ts_headline('english', content, websearch_to_tsquery('english', ?),
+                                       'StartSel=<mark>, StopSel=</mark>, MaxWords=18, MinWords=5') AS snippet,
+                           content, meta,
+                           ts_rank(search_tsv, websearch_to_tsquery('english', ?)) AS rank
                     FROM money_fts
-                    WHERE money_fts MATCH ?
-                    ORDER BY rank
+                    WHERE search_tsv @@ websearch_to_tsquery('english', ?)
+                    ORDER BY rank DESC
                     LIMIT ?
                     """,
-                    (match_expr, min(max(limit, 1), 40)),
+                    (q, q, q, lim),
                 ).fetchall()
                 for r in rows:
                     try:
@@ -1089,19 +1163,52 @@ def search_money(query: str, limit: int = 16) -> List[Dict[str, Any]]:
                         "content": r["content"],
                         "meta": meta,
                     })
-            except sqlite3.OperationalError:
+            except Exception:
                 pass
+        else:
+            match_expr = _fts_sanitize_query(q)
+            if match_expr:
+                try:
+                    rows = conn.execute(
+                        """
+                        SELECT entity_type, entity_id, title, subtitle,
+                               snippet(money_fts, 4, '<mark>', '</mark>', '…', 18) AS snippet,
+                               content, meta, bm25(money_fts) AS rank
+                        FROM money_fts
+                        WHERE money_fts MATCH ?
+                        ORDER BY rank
+                        LIMIT ?
+                        """,
+                        (match_expr, lim),
+                    ).fetchall()
+                    for r in rows:
+                        try:
+                            meta = json.loads(r["meta"] or "{}")
+                        except json.JSONDecodeError:
+                            meta = {}
+                        results.append({
+                            "entity_type": r["entity_type"],
+                            "entity_id": r["entity_id"],
+                            "title": r["title"],
+                            "subtitle": r["subtitle"],
+                            "snippet": r["snippet"],
+                            "content": r["content"],
+                            "meta": meta,
+                        })
+                except sqlite3.OperationalError:
+                    pass
 
         if not results:
             like = f"%{q}%"
+            op = "ILIKE" if USE_POSTGRES else "LIKE"
             rows = conn.execute(
-                """
+                f"""
                 SELECT entity_type, entity_id, title, subtitle, content, meta
                 FROM money_fts
-                WHERE title LIKE ? OR subtitle LIKE ? OR content LIKE ?
+                WHERE title {op} ? OR subtitle {op} ? OR content {op} ?
                 LIMIT ?
                 """,
-                (like, like, like, min(max(limit, 1), 40)),
+                (like, like, like, lim),
             ).fetchall()
             for r in rows:
                 try:
@@ -1135,8 +1242,8 @@ def get_overview() -> Dict[str, Any]:
         subs_rows = [_serialize_sub(r) for r in conn.execute("SELECT * FROM subscriptions ORDER BY status ASC, amount_inr DESC")]
         decisions_rows = [_serialize_decision(r) for r in conn.execute("SELECT * FROM prism_decisions ORDER BY created_at DESC LIMIT 30")]
         month_expenses = [dict(r) for r in conn.execute("SELECT * FROM expenses WHERE expense_date LIKE ? ORDER BY expense_date DESC, created_at DESC", (f"{cur_month}-%",))]
-        all_expense_count = conn.execute("SELECT COUNT(*) FROM expenses").fetchone()[0]
-        all_months = [r[0] for r in conn.execute("SELECT DISTINCT substr(expense_date, 1, 7) AS ym FROM expenses ORDER BY ym DESC").fetchall()]
+        all_expense_count = conn.execute("SELECT COUNT(*) AS cnt FROM expenses").fetchone()["cnt"]
+        all_months = [r["ym"] for r in conn.execute("SELECT DISTINCT substr(expense_date, 1, 7) AS ym FROM expenses ORDER BY ym DESC").fetchall()]
 
         # Spend by category (current month)
         cat_totals: Dict[str, float] = {}
