@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="porcelain">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArthaPrism v2 — Personal Finance &amp; Spend-Guard OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@600;700&family=Comic+Neue:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/comic-theme.css" />
+</head>
+<body>
+  <!-- Slim Precision Swiss Masthead -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3L21 19H3L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M12 3L16.5 19" stroke="var(--primary)" stroke-width="1.6" />
+            <path d="M6.8 13H17.2" stroke="var(--emerald)" stroke-width="1.6" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">ArthaPrism</span>
+            <span class="brand-tag">v2 · OS</span>
+          </div>
+          <div class="brand-sub">Personal Finance OS · SQLite FTS5 · Prism · 105B · Doc AI · Mayura · Bulbul</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="cmd-trigger" id="openCmdBtn" title="Search Vault & Commands (Ctrl+K)">
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Search Vault</span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        <div class="status-pill" id="healthPill" title="Sarvam AI Gateway Status">
+          <span class="status-dot" id="healthDot"></span>
+          <span id="healthText">Connecting…</span>
+        </div>
+
+        <button type="button" class="theme-toggle" id="themeToggleBtn" title="Toggle Porcelain / Terminal Slate theme" aria-label="Toggle theme">
+          <span id="themeIcon">☾</span>
+          <span id="themeLabel">Slate</span>
+        </button>
+
+        <a class="btn btn-outline btn-sm" href="/api/export/markdown" download="arthaprism-wealth-report.md" title="Download Monthly Wealth Report (.md)">
+          Export .md
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 6-Workspace Studio Navigation Strip -->
+  <nav class="studio-nav" aria-label="ArthaPrism Workspaces">
+    <div class="studio-nav-inner">
+      <button type="button" class="nav-tab active" data-view="impulse">
+        <span class="nav-glyph">◆</span> Impulse Prism
+      </button>
+      <button type="button" class="nav-tab" data-view="ledger">
+        <span class="nav-glyph">▤</span> Ledger &amp; Import
+      </button>
+      <button type="button" class="nav-tab" data-view="budgets">
+        <span class="nav-glyph">▽</span> Budgets &amp; Goals
+        <span class="nav-badge warn hidden" id="navOverBadge">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="subs">
+        <span class="nav-glyph">⟳</span> Sub Radar
+        <span class="nav-badge" id="navSubCount">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="wealth">
+        <span class="nav-glyph">✦</span> Wealth Lab &amp; Ask Artha
+      </button>
+      <button type="button" class="nav-tab" data-view="analytics">
+        <span class="nav-glyph">◔</span> Cashflow Analytics
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Persistent Slim KPI Strip -->
+    <section class="kpi-strip" aria-label="Live Financial Telemetry">
+      <div class="kpi-cell">
+        <div class="kpi-label">
+          <span>Monthly Surplus</span>
+          <span class="mono" id="kpiMonthTag">—</span>
+        </div>
+        <div class="kpi-value" id="kpiSurplus">₹0</div>
+        <div class="kpi-meta" id="kpiSurplusMeta">Income − living expenses</div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-label">
+          <span>Savings Rate</span>
+          <span class="mono" id="kpiRateTarget">GOAL ₹30K</span>
+        </div>
+        <div class="kpi-value" id="kpiRate">0.0%</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill ok" id="kpiRateBar" style="width:0%"></div></div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-label">
+          <span>Impulse Saved</span>
+          <span class="mono" id="kpiSavedCount">0 DECISIONS</span>
+        </div>
+        <div class="kpi-value accent" id="kpiSaved">₹0</div>
+        <div class="kpi-meta">Avoided or deferred via Prism</div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-label">
+          <span>Sub Burn (Annual)</span>
+          <span class="mono" id="kpiSubActive">0 ACTIVE</span>
+        </div>
+        <div class="kpi-value" id="kpiSubBurn">₹0/mo</div>
+        <div class="kpi-meta" id="kpiSubLeak">₹0/yr leakage</div>
+      </div>
+
+      <div class="kpi-cell">
+        <div class="kpi-label">
+          <span>Goals Progress</span>
+          <span class="mono" id="kpiGoalPct">0%</span>
+        </div>
+        <div class="kpi-value positive" id="kpiGoalsAmt">₹0</div>
+        <div class="kpi-bar"><div class="kpi-bar-fill" id="kpiGoalBar" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- WORKSPACE 1: IMPULSE PRISM ENGINE                                -->
+    <!-- ================================================================ -->
+    <section class="workspace active" id="view-impulse" aria-label="Impulse Prism Engine">
+      <div class="split-grid">
+        <!-- Left: Decision Form & Calibrated Output -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow">HEADLINE · SARVAM PRISM DECISIONS API</div>
+                <h1 class="card-title">Should I Buy This?</h1>
+                <p class="card-desc">Calibrated probability distributions across typed <span class="mono">noul</span>, <span class="mono">choice</span>, and <span class="mono">score</span> schemas — persisted to SQLite.</p>
+              </div>
+              <span class="source-badge">3 TYPED SCHEMAS</span>
+            </div>
+
+            <div class="card-body">
+              <div class="preset-row">
+                <span class="preset-label">Samples</span>
+                <button type="button" class="preset-btn" data-preset="headphones">Sony XM5 · ₹24,990</button>
+                <button type="button" class="preset-btn" data-preset="dinner">Tasting Menu · ₹3,800</button>
+                <button type="button" class="preset-btn" data-preset="ssd">1TB NVMe SSD · ₹6,499</button>
+                <button type="button" class="preset-btn" data-preset="sneakers">Sneakers · ₹11,999</button>
+              </div>
+
+              <form id="evaluateForm">
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="field-label" for="evalItem">Item or Purchase</label>
+                    <input id="evalItem" type="text" required placeholder="e.g., Sony WH-1000XM5 headphones" value="Sony WH-1000XM5 headphones" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="evalPrice">
+                      <span>Price (INR)</span>
+                      <span class="field-hint" id="priceRatioHint">—</span>
+                    </label>
+                    <div class="input-prefix-wrap">
+                      <span class="input-prefix">₹</span>
+                      <input id="evalPrice" type="number" required min="1" step="1" value="24990" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="evalCategory">Category</label>
+                    <select id="evalCategory">
+                      <option value="Electronics">Electronics</option>
+                      <option value="Shopping">Shopping</option>
+                      <option value="Dining & Delivery">Dining &amp; Delivery</option>
+                      <option value="Travel & Leisure">Travel &amp; Leisure</option>
+                      <option value="Health & Fitness">Health &amp; Fitness</option>
+                      <option value="Subscriptions">Subscriptions</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="evalMerchant">Merchant / Store</label>
+                    <input id="evalMerchant" type="text" placeholder="e.g., Amazon India, Croma" value="Amazon India" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="evalIncome">Monthly Income (₹)</label>
+                    <div class="input-prefix-wrap">
+                      <span class="input-prefix">₹</span>
+                      <input id="evalIncome" type="number" required min="1000" step="1000" value="95000" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="evalSavings">
+                      <span>Liquid Savings (₹)</span>
+                      <span class="field-hint" id="savingsImpactHint">—</span>
+                    </label>
+                    <div class="input-prefix-wrap">
+                      <span class="input-prefix">₹</span>
+                      <input id="evalSavings" type="number" required min="0" step="1000" value="245000" />
+                    </div>
+                  </div>
+                  <div class="field full">
+                    <label class="field-label">Urgency</label>
+                    <div class="segmented" role="radiogroup" aria-label="Purchase urgency">
+                      <input type="radio" id="urgLow" name="urgency" value="low" checked />
+                      <label for="urgLow">Low — Want / Sale</label>
+                      <input type="radio" id="urgMed" name="urgency" value="medium" />
+                      <label for="urgMed">Medium — Useful Upgrade</label>
+                      <input type="radio" id="urgHigh" name="urgency" value="high" />
+                      <label for="urgHigh">High — Urgent Need</label>
+                    </div>
+                  </div>
+                  <div class="field full">
+                    <label class="field-label" for="evalReason">Context for Prism</label>
+                    <textarea id="evalReason" rows="2" placeholder="Why are you considering buying this now?">Saw a 15% festive bank discount. My current wired earphones still work fine, mostly tempted by ANC for metro commute.</textarea>
+                  </div>
+                </div>
+
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary" id="evaluateBtn">
+                    <span id="evalBtnText">Evaluate with Sarvam Prism</span>
+                  </button>
+                  <span class="kbd-hint">Ctrl+Enter to run · Saves to SQLite</span>
+                </div>
+              </form>
+
+              <div id="evalError" class="error-banner hidden"></div>
+            </div>
+
+            <!-- Loading -->
+            <div id="evalLoading" class="card-body result-divider hidden">
+              <div class="skeleton" style="height:64px; margin-bottom:12px;"></div>
+              <div class="skeleton" style="height:82px; margin-bottom:10px;"></div>
+              <div class="skeleton" style="height:124px; margin-bottom:10px;"></div>
+              <div class="skeleton" style="height:98px;"></div>
+            </div>
+
+            <!-- Result -->
+            <div id="evalResult" class="card-body result-divider hidden">
+              <div class="verdict-banner" id="verdictBanner">
+                <div>
+                  <div class="verdict-eyebrow">CALIBRATED RECOMMENDATION</div>
+                  <div class="verdict-headline" id="verdictHeadline">—</div>
+                  <div class="verdict-sub" id="verdictSub">—</div>
+                </div>
+                <span class="source-badge" id="prismSourceBadge">—</span>
+              </div>
+
+              <div id="prismFallbackNote" class="fallback-note hidden"></div>
+
+              <div class="prism-grid">
+                <div class="prism-box">
+                  <div class="prism-box-head">
+                    <div>
+                      <span class="schema-tag">noul</span>
+                      <span class="prism-q-title">buy_worth_it — Worth buying right now?</span>
+                    </div>
+                    <span class="conf-pill" id="noulScorePill">p(yes) = —</span>
+                  </div>
+                  <div class="noul-bar-wrap">
+                    <div class="noul-seg yes" id="noulYesBar" style="width:50%">YES</div>
+                    <div class="noul-seg no" id="noulNoBar" style="width:50%">NO</div>
+                    <div class="noul-marker"></div>
+                  </div>
+                  <div class="noul-caption">
+                    <span id="noulYesText">Yes: —</span>
+                    <span>50% threshold</span>
+                    <span id="noulNoText">No: —</span>
+                  </div>
+                </div>
+
+                <div class="prism-box">
+                  <div class="prism-box-head">
+                    <div>
+                      <span class="schema-tag">choice</span>
+                      <span class="prism-q-title">best_action — Optimal financial move</span>
+                    </div>
+                    <span class="conf-pill" id="choiceConfPill">confidence —</span>
+                  </div>
+                  <div class="prob-list" id="choiceBars"></div>
+                </div>
+
+                <div class="prism-box">
+                  <div class="prism-box-head">
+                    <div>
+                      <span class="schema-tag">score</span>
+                      <span class="prism-q-title">regret_risk — 90-day buyer's remorse</span>
+                    </div>
+                    <span class="conf-pill" id="scoreSummaryPill">score —</span>
+                  </div>
+                  <div class="prob-list" id="scoreBars"></div>
+                </div>
+              </div>
+
+              <div class="opp-grid">
+                <div class="opp-cell">
+                  <div class="opp-label">12-Mo SIP @12%</div>
+                  <div class="opp-val emerald" id="opp12m">—</div>
+                  <div class="opp-sub" id="opp12mGain">—</div>
+                </div>
+                <div class="opp-cell">
+                  <div class="opp-label">5-Yr Compounded</div>
+                  <div class="opp-val emerald" id="opp5y">—</div>
+                  <div class="opp-sub" id="opp5yGain">—</div>
+                </div>
+                <div class="opp-cell">
+                  <div class="opp-label">Work Hours Cost</div>
+                  <div class="opp-val" id="oppHours">—</div>
+                  <div class="opp-sub">At ~176 hrs/mo</div>
+                </div>
+                <div class="opp-cell">
+                  <div class="opp-label">6-Mo EMI Equiv.</div>
+                  <div class="opp-val" id="oppEmi">—</div>
+                  <div class="opp-sub" id="oppIncomePct">—</div>
+                </div>
+              </div>
+
+              <div class="commit-bar">
+                <span class="commit-label">Commit verdict into SQLite:</span>
+                <div class="commit-actions">
+                  <button type="button" class="btn btn-emerald btn-sm" id="commitSavedBtn">✓ Mark Saved</button>
+                  <button type="button" class="btn btn-amber btn-sm" id="commitDeferBtn">◷ Defer 30d</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="commitBoughtBtn">+ Bought (Log Expense)</button>
+                </div>
+              </div>
+
+              <div class="advice-box">
+                <div class="advice-head">
+                  <div>
+                    <span class="eyebrow">SARVAM 105B ADVISOR</span>
+                    <div class="advice-title">Alternatives &amp; Action Plan</div>
+                  </div>
+                  <span class="conf-pill" id="adviceModelPill">sarvam-105b-conversations</span>
+                </div>
+                <p class="advice-summary" id="adviceSummary"></p>
+                <div class="advice-section-title">Cheaper Indian Alternatives</div>
+                <div class="alt-grid" id="altGrid"></div>
+                <div class="advice-section-title">Actionable Notes</div>
+                <ul class="tips-list" id="adviceTips"></ul>
+
+                <div class="translate-bar">
+                  <span class="mono micro-label">Family Summary · Mayura + Bulbul</span>
+                  <select id="evalLangSelect">
+                    <option value="hi-IN">Hindi (हिन्दी)</option>
+                    <option value="ta-IN">Tamil (தமிழ்)</option>
+                    <option value="te-IN">Telugu (తెలుగు)</option>
+                    <option value="bn-IN">Bengali (বাংলা)</option>
+                    <option value="mr-IN">Marathi (मराठी)</option>
+                    <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+                    <option value="gu-IN">Gujarati (ગુજરાતી)</option>
+                    <option value="ml-IN">Malayalam (മലയാളം)</option>
+                    <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
+                  </select>
+                  <button type="button" class="btn btn-outline btn-sm" id="evalTranslateBtn">Translate</button>
+                  <button type="button" class="btn btn-ink btn-sm" id="evalSpeakBtn">♪ Speak</button>
+                </div>
+                <div id="evalTranslated" class="translated-output hidden"></div>
+                <audio id="evalAudio" class="audio-player hidden" controls></audio>
+              </div>
+
+              <details class="inspector">
+                <summary>
+                  <span>Inspect raw Sarvam Prism JSON payload</span>
+                  <span class="mono" id="rawUsageTag">JSON</span>
+                </summary>
+                <pre id="rawPrismJson"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Persisted Prism Decision History -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow neutral">SQLITE · PRISM_DECISIONS</div>
+                <h2 class="card-title">Decision History &amp; Outcomes</h2>
+                <p class="card-desc">Every impulse check is indexed in <span class="mono">money_fts</span> for instant recall &amp; RAG citations.</p>
+              </div>
+              <span class="conf-pill" id="decisionSavedTotal">Saved: ₹0</span>
+            </div>
+            <div class="card-body compact">
+              <div id="decisionsList" class="decision-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- WORKSPACE 2: EXPENSE LEDGER & STATEMENT IMPORT                   -->
+    <!-- ================================================================ -->
+    <section class="workspace" id="view-ledger" aria-label="Expense Ledger and Statement Import">
+      <div class="card mb-20">
+        <div class="card-header">
+          <div>
+            <div class="eyebrow neutral">50 / 30 / 20 SPLIT · CURRENT MONTH</div>
+            <h2 class="card-title">Need / Want / Invest Allocation</h2>
+          </div>
+          <div class="split-legend" id="necessityLegend"></div>
+        </div>
+        <div class="card-body compact">
+          <div class="alloc-bar" id="necessityBar"></div>
+        </div>
+      </div>
+
+      <div class="split-grid ledger-grid">
+        <!-- Left: Full Ledger -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow neutral">SQLITE · EXPENSES</div>
+              <h2 class="card-title">Expense Ledger</h2>
+              <p class="card-desc" id="ledgerMeta">Loading transactions…</p>
+            </div>
+            <a class="btn btn-outline btn-sm" href="/api/export/csv" download="arthaprism-ledger.csv">Export CSV</a>
+          </div>
+
+          <div class="card-body compact">
+            <div class="filter-bar">
+              <input id="ledgerSearch" type="text" placeholder="Search merchant, label, note…" />
+              <select id="ledgerCatFilter"><option value="all">All Categories</option></select>
+              <select id="ledgerNecFilter">
+                <option value="all">All Types</option>
+                <option value="need">Need</option>
+                <option value="want">Want</option>
+                <option value="invest">Invest / SIP</option>
+              </select>
+              <select id="ledgerMonthFilter"><option value="">All Months</option></select>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Item / Merchant</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th class="right">Amount</th>
+                    <th style="width:36px;"></th>
+                  </tr>
+                </thead>
+                <tbody id="ledgerBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Quick Add + CSV / Doc AI Dropzone -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow">QUICK ENTRY</div>
+                <h2 class="card-title">Add Transaction</h2>
+              </div>
+            </div>
+            <div class="card-body compact">
+              <form id="addExpenseForm" class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="expLabel">Description</label>
+                  <input id="expLabel" type="text" required placeholder="e.g., Blinkit UPI Groceries" />
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="field-label" for="expAmount">Amount (₹)</label>
+                    <input id="expAmount" type="number" required min="1" step="1" placeholder="850" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="expDate">Date</label>
+                    <input id="expDate" type="date" />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="field-label" for="expCategory">Category</label>
+                    <select id="expCategory"></select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="expNecessity">Type</label>
+                    <select id="expNecessity">
+                      <option value="need">Need</option>
+                      <option value="want" selected>Want</option>
+                      <option value="invest">Invest / SIP</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="expMerchant">Merchant / UPI App</label>
+                  <input id="expMerchant" type="text" placeholder="Swiggy, Amazon, Zerodha…" />
+                </div>
+                <button type="submit" class="btn btn-ink">+ Add to SQLite Ledger</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow emerald">DOCUMENT AI + CSV PARSER</div>
+                <h2 class="card-title">Bank / UPI Statement Import</h2>
+                <p class="card-desc">Drop HDFC/ICICI/SBI/UPI <span class="mono">.csv</span> exports for instant auto-categorization, or receipts/PDFs to verify <span class="mono">doc_ai</span>.</p>
+              </div>
+            </div>
+            <div class="card-body compact">
+              <div class="dropzone" id="statementDropzone">
+                <input type="file" id="statementFileInput" accept=".csv,.txt,.pdf,.png,.jpg,.jpeg" hidden />
+                <div class="dropzone-icon">↑</div>
+                <div class="dropzone-title">Drop bank CSV, TXT, or receipt PDF/image</div>
+                <div class="dropzone-sub">Auto-detects Date, Narration, Amount &amp; Indian merchants</div>
+                <button type="button" class="btn btn-outline btn-sm" id="statementBrowseBtn">Choose File</button>
+              </div>
+              <div id="importStatus" class="import-status hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- WORKSPACE 3: BUDGETS & GOALS WATERFALL                           -->
+    <!-- ================================================================ -->
+    <section class="workspace" id="view-budgets" aria-label="Budgets and Savings Goals">
+      <div class="split-grid">
+        <!-- Left: Waterfall + Category Budgets -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow neutral">CASHFLOW WATERFALL</div>
+                <h2 class="card-title">Monthly Income → Net Surplus</h2>
+              </div>
+              <span class="conf-pill" id="waterfallRatioPill">0% saved</span>
+            </div>
+            <div class="card-body compact">
+              <div id="waterfallChart" class="waterfall-wrap"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow neutral">CATEGORY LIMITS &amp; ALERTS</div>
+                <h2 class="card-title">Monthly Budget Guardrails</h2>
+                <p class="card-desc">Amber ≥ 80% used · Rose &gt; 100% overspent. Edit any limit directly.</p>
+              </div>
+            </div>
+            <div class="card-body compact">
+              <div id="budgetsList" class="budget-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Savings Goals + Income Streams + Smart Cut Optimizer -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow emerald">EDITABLE SAVINGS GOALS</div>
+                <h2 class="card-title">Wealth Targets</h2>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="toggleAddGoalBtn">+ New Goal</button>
+            </div>
+            <div class="card-body compact">
+              <form id="addGoalForm" class="inline-panel hidden mb-14">
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="field-label" for="goalName">Goal Name</label>
+                    <input id="goalName" type="text" required placeholder="e.g., Home Downpayment" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="goalTarget">Target (₹)</label>
+                    <input id="goalTarget" type="number" required min="1000" step="1000" placeholder="500000" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="goalSaved">Already Saved (₹)</label>
+                    <input id="goalSaved" type="number" min="0" step="1000" value="0" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="goalPriority">Priority</label>
+                    <select id="goalPriority">
+                      <option value="critical">Critical</option>
+                      <option value="high" selected>High</option>
+                      <option value="medium">Medium</option>
+                      <option value="low">Low</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="btn-row" style="margin-top:10px;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Goal</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="cancelGoalBtn">Cancel</button>
+                </div>
+              </form>
+              <div id="goalsList" class="goals-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow neutral">INCOME STREAMS</div>
+                <h2 class="card-title">Monthly Inflow Sources</h2>
+              </div>
+              <span class="conf-pill" id="incomeTotalPill">₹0/mo</span>
+            </div>
+            <div class="card-body compact">
+              <div id="incomeList" class="income-list"></div>
+              <form id="addIncomeForm" class="quick-inline-form">
+                <input id="incName" type="text" required placeholder="Stream (e.g., Bonus / Rental)" />
+                <input id="incAmount" type="number" required min="1" step="500" placeholder="₹" />
+                <select id="incFreq">
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+                <button type="submit" class="btn btn-ink btn-sm">+ Add</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow emerald">SMART CUT OPTIMIZER · SARVAM 105B</div>
+                <h2 class="card-title">Reclaim Hidden Surplus</h2>
+              </div>
+              <button type="button" class="btn btn-ink btn-sm" id="optimizeBtn">
+                <span id="optBtnText">Optimize Budget</span>
+              </button>
+            </div>
+            <div class="card-body compact">
+              <div id="optPlaceholder" class="muted-note">Analyzes your live SQLite category spend to surface the highest-leverage INR trims.</div>
+              <div id="optError" class="error-banner hidden" style="margin-top:0;"></div>
+              <div id="optLoading" class="hidden">
+                <div class="skeleton" style="height:56px;margin-bottom:8px;"></div>
+                <div class="skeleton" style="height:64px;"></div>
+              </div>
+              <div id="optResult" class="hidden">
+                <div class="opt-summary-grid">
+                  <div class="opt-kpi">
+                    <div class="opt-kpi-label">Monthly Trim</div>
+                    <div class="opt-kpi-val" id="optMonthlySave">—</div>
+                  </div>
+                  <div class="opt-kpi">
+                    <div class="opt-kpi-label">New Savings Rate</div>
+                    <div class="opt-kpi-val" id="optNewRate">—</div>
+                  </div>
+                  <div class="opt-kpi">
+                    <div class="opt-kpi-label">Annual Gain</div>
+                    <div class="opt-kpi-val" id="optAnnualSave">—</div>
+                  </div>
+                </div>
+                <p class="advice-summary" id="optHeadline"></p>
+                <div class="cut-list" id="optCutsList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- WORKSPACE 4: SUBSCRIPTION RADAR                                  -->
+    <!-- ================================================================ -->
+    <section class="workspace" id="view-subs" aria-label="Subscription Radar">
+      <div class="sub-kpi-row mb-20">
+        <div class="card sub-stat-card">
+          <div class="eyebrow neutral">MONTHLY BURN</div>
+          <div class="kpi-value" id="subBurnBig">₹0</div>
+          <div class="kpi-meta">Normalized across monthly / quarterly / yearly</div>
+        </div>
+        <div class="card sub-stat-card">
+          <div class="eyebrow neutral">ANNUAL LEAKAGE</div>
+          <div class="kpi-value negative" id="subLeakBig">₹0</div>
+          <div class="kpi-meta">Total recurring spend over 12 months</div>
+        </div>
+        <div class="card sub-stat-card">
+          <div class="eyebrow emerald">ACTIVE / PAUSED</div>
+          <div class="kpi-value accent" id="subCountBig">0 / 0</div>
+          <div class="kpi-meta">Run 1-click Prism audit to cut deadweight</div>
+        </div>
+      </div>
+
+      <div class="split-grid ledger-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow">SARVAM PRISM · KEEP / CANCEL AUDITOR</div>
+              <h2 class="card-title">Recurring Subscription Radar</h2>
+              <p class="card-desc">Click <strong>Audit with Prism</strong> on any subscription for calibrated <span class="mono">keep_worth_it</span> probabilities.</p>
+            </div>
+          </div>
+          <div class="card-body compact">
+            <div id="subsList" class="subs-grid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow neutral">ADD RECURRING BILL</div>
+              <h2 class="card-title">Track Subscription</h2>
+            </div>
+          </div>
+          <div class="card-body compact">
+            <form id="addSubForm" class="form-stack">
+              <div class="field">
+                <label class="field-label" for="subName">Service Name</label>
+                <input id="subName" type="text" required placeholder="e.g., YouTube Premium" />
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field-label" for="subAmount">Amount (₹)</label>
+                  <input id="subAmount" type="number" required min="1" step="1" placeholder="149" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="subCycle">Cycle</label>
+                  <select id="subCycle">
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label class="field-label" for="subValue">Value Score (1–5)</label>
+                  <select id="subValue">
+                    <option value="5">5 — Daily essential</option>
+                    <option value="4">4 — High usage</option>
+                    <option value="3" selected>3 — Moderate</option>
+                    <option value="2">2 — Rarely used</option>
+                    <option value="1">1 — Forgot I had it</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="subNextBill">Next Bill Date</label>
+                  <input id="subNextBill" type="date" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="subNote">Usage Note (for Prism)</label>
+                <input id="subNote" type="text" placeholder="e.g., Used twice last month" />
+              </div>
+              <button type="submit" class="btn btn-ink">+ Add Subscription</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- WORKSPACE 5: WEALTH LAB (SIP/EMI) & ASK ARTHA RAG                -->
+    <!-- ================================================================ -->
+    <section class="workspace" id="view-wealth" aria-label="Wealth Lab and Ask Artha RAG">
+      <div class="split-grid">
+        <!-- Left: Interactive SIP vs EMI vs Cash Simulator -->
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow">INTERACTIVE SVG CURVE · SARVAM 105B</div>
+                <h2 class="card-title">EMI vs Cash vs SIP Wealth Lab</h2>
+                <p class="card-desc">Visualize opportunity cost compounding and let Sarvam 105B flag Indian EMI traps.</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="simExplainBtn">Explain with 105B</button>
+            </div>
+            <div class="card-body">
+              <div class="form-grid mb-14">
+                <div class="field">
+                  <label class="field-label" for="simItem">Planned Purchase</label>
+                  <input id="simItem" type="text" value="MacBook Air M4" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="simPrice">Price: <span class="mono" id="simPriceLbl">₹1,14,900</span></label>
+                  <input id="simPrice" type="range" min="10000" max="300000" step="5000" value="115000" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="simTenure">EMI Tenure: <span class="mono" id="simTenureLbl">12 mo</span></label>
+                  <input id="simTenure" type="range" min="3" max="36" step="3" value="12" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="simRate">EMI Interest p.a.: <span class="mono" id="simRateLbl">14.0%</span></label>
+                  <input id="simRate" type="range" min="0" max="24" step="1" value="14" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="simSip">SIP Return p.a.: <span class="mono" id="simSipLbl">12.0%</span></label>
+                  <input id="simSip" type="range" min="6" max="18" step="0.5" value="12" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="simYears">Horizon: <span class="mono" id="simYearsLbl">5 yrs</span></label>
+                  <input id="simYears" type="range" min="1" max="12" step="1" value="5" />
+                </div>
+              </div>
+
+              <div class="opp-grid mb-14">
+                <div class="opp-cell">
+                  <div class="opp-label">Monthly EMI</div>
+                  <div class="opp-val" id="simOutEmi">—</div>
+                  <div class="opp-sub" id="simOutInt">Interest: —</div>
+                </div>
+                <div class="opp-cell">
+                  <div class="opp-label">Cash Opp. Cost</div>
+                  <div class="opp-val rose" id="simOutCash">—</div>
+                  <div class="opp-sub">Lost compounding</div>
+                </div>
+                <div class="opp-cell">
+                  <div class="opp-label">EMI + Invest Net</div>
+                  <div class="opp-val accent" id="simOutArb">—</div>
+                  <div class="opp-sub">After paying EMIs</div>
+                </div>
+                <div class="opp-cell">
+                  <div class="opp-label">Skip &amp; SIP Corpus</div>
+                  <div class="opp-val emerald" id="simOutSkip">—</div>
+                  <div class="opp-sub">Pure wealth kept</div>
+                </div>
+              </div>
+
+              <div class="chart-box" id="simChartWrap"></div>
+              <div id="simExplainBox" class="advice-box mt-14 hidden">
+                <div class="eyebrow">SARVAM 105B QUANT TAKE</div>
+                <p id="simExplainText" class="advice-summary" style="margin:6px 0 0;"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Family Report Audio (Mayura + Bulbul TTS) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="eyebrow emerald">MAYURA TRANSLATE + BULBUL V3 TTS</div>
+                <h2 class="card-title">Monthly Family Budget Briefing</h2>
+                <p class="card-desc">Generates a concise update from SQLite, translates it, and caches Bulbul WAV audio locally.</p>
+              </div>
+            </div>
+            <div class="card-body compact">
+              <div class="family-controls">
+                <select id="familyLangSelect">
+                  <option value="hi-IN">Hindi (हिन्दी)</option>
+                  <option value="mr-IN">Marathi (मराठी)</option>
+                  <option value="ta-IN">Tamil (தமிழ்)</option>
+                  <option value="te-IN">Telugu (తెలుగు)</option>
+                  <option value="bn-IN">Bengali (বাংলা)</option>
+                  <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+                  <option value="gu-IN">Gujarati (ગુજરાતી)</option>
+                  <option value="ml-IN">Malayalam (മലയാളം)</option>
+                  <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
+                </select>
+                <select id="familySpeakerSelect">
+                  <option value="priya">Priya (Warm)</option>
+                  <option value="shubh">Shubh (Crisp)</option>
+                  <option value="kavya">Kavya (Calm)</option>
+                  <option value="rohan">Rohan (Clear)</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="genFamilyReportBtn">Generate &amp; Speak</button>
+              </div>
+              <div id="familyReportOut" class="hidden mt-14">
+                <div class="translated-output" id="familyReportTranslated"></div>
+                <div class="muted-note mt-8" id="familyReportMeta"></div>
+                <audio id="familyReportAudio" class="audio-player mt-8 hidden" controls></audio>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Ask Artha Financial Vault RAG -->
+        <div class="card rag-card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow">SQLITE FTS5 BM25 RAG · SARVAM 105B</div>
+              <h2 class="card-title">Ask Artha (Financial Copilot)</h2>
+              <p class="card-desc">Grounded directly in your expenses, subscriptions, goals &amp; Prism decisions with inline citations.</p>
+            </div>
+          </div>
+          <div class="card-body compact rag-body">
+            <div class="preset-row mb-10">
+              <button type="button" class="preset-btn rag-chip" data-q="Where am I overspending on Swiggy and dining this month?">Dining overspend?</button>
+              <button type="button" class="preset-btn rag-chip" data-q="Which subscriptions have low value score and should I cancel?">Audit subscriptions</button>
+              <button type="button" class="preset-btn rag-chip" data-q="How much have I saved from Prism impulse decisions and how close are my goals?">Saved &amp; goals status</button>
+            </div>
+            <div class="rag-thread" id="ragThread">
+              <div class="rag-msg assistant">
+                <div class="rag-msg-head">Artha · Vault RAG</div>
+                <p>Ask me anything about your 90-day Indian ledger, recurring subscriptions, savings goals, or past Sarvam Prism verdicts. Every answer cites matching SQLite records.</p>
+              </div>
+            </div>
+            <form id="ragForm" class="rag-form">
+              <input id="ragInput" type="text" required placeholder="e.g., Summarize my biggest wants vs SIP investments…" />
+              <button type="submit" class="btn btn-ink btn-sm" id="ragSendBtn">Ask</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- WORKSPACE 6: CASHFLOW ANALYTICS                                  -->
+    <!-- ================================================================ -->
+    <section class="workspace" id="view-analytics" aria-label="Cashflow Analytics">
+      <div class="split-grid mb-20">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow neutral">INCOME VS LIVING SPEND</div>
+              <h2 class="card-title">Monthly Cashflow Trend</h2>
+            </div>
+            <span class="conf-pill" id="anTxCount">0 txns</span>
+          </div>
+          <div class="card-body compact">
+            <div id="monthlyBarChart" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow neutral">90-DAY SPEND SHARE</div>
+              <h2 class="card-title">Category Breakdown</h2>
+            </div>
+          </div>
+          <div class="card-body compact">
+            <div class="donut-layout">
+              <div class="donut-wrap">
+                <svg id="donutSvg" width="160" height="160" viewBox="0 0 160 160"></svg>
+                <div class="donut-center">
+                  <span class="donut-center-label">Total</span>
+                  <span class="donut-center-val" id="donutTotal">₹0</span>
+                </div>
+              </div>
+              <div class="legend-list" id="donutLegend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-grid mb-20">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow emerald">SPEND DISCIPLINE · 16 WEEKS</div>
+              <h2 class="card-title">Daily Want-Spend Heatmap</h2>
+              <p class="card-desc">Darker cells = heavier discretionary spend. Emerald outline = ₹0 want day.</p>
+            </div>
+            <span class="conf-pill emerald" id="noWantBadge">0 zero-want days</span>
+          </div>
+          <div class="card-body compact">
+            <div id="spendHeatmap" class="heatmap-grid"></div>
+            <div class="heatmap-legend">
+              <span>Zero Want</span>
+              <span class="hm-cell lvl-0"></span>
+              <span class="hm-cell lvl-1"></span>
+              <span class="hm-cell lvl-2"></span>
+              <span class="hm-cell lvl-3"></span>
+              <span class="hm-cell lvl-4"></span>
+              <span>₹3,000+</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow">PRISM IMPACT &amp; EXPORTS</div>
+              <h2 class="card-title">Impulse Saved Tracker</h2>
+            </div>
+          </div>
+          <div class="card-body compact">
+            <div id="outcomeGrid" class="outcome-grid mb-14"></div>
+            <div class="export-row">
+              <a class="btn btn-outline btn-sm" href="/api/export/csv" download="arthaprism-ledger.csv">↓ Export Expense Ledger (.csv)</a>
+              <a class="btn btn-ink btn-sm" href="/api/export/markdown" download="arthaprism-wealth-report.md">↓ Export Wealth Report (.md)</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ⌘K Command Palette (FTS5 Search + Quick Nav) -->
+  <div class="cmd-overlay hidden" id="cmdOverlay" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-dialog">
+      <div class="cmd-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="cmdInput" type="text" placeholder="Search expenses, Swiggy, SIPs, subscriptions, Prism verdicts…" autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span><strong>ArthaPrism v2</strong> · Track 03 (Save More Money)</span>
+    <span class="mono">SQLite WAL + FTS5 · Sarvam Prism · 105B · Doc AI · Mayura · Bulbul v3 · :8003</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+  <script src="/studio.js"></script>
+  <script src="/comic-fx.js"></script>
+</body>
+</html>
