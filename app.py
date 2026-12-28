@@ -1381,6 +1381,9 @@ def export_markdown() -> PlainTextResponse:
 
 # ── Static Frontend Mount (serves /, /styles.css, /app.js, /studio.js) ──────
 
+from invention import router as invention_router
+app.include_router(invention_router)
+
 if STATIC_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
 
